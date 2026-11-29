@@ -2,9 +2,10 @@ import asynchHandler from "../utils/asyncHandler.js";
 import ApiError from "../utils/apiError.js";
 import {User} from "../models/user.model.js"; //we didnt export as default so have to use {}
 import {uploadOnCloudinary} from "../utils/cloudinary.js";
+import ApiResponse from "../utils/apiResponse.js";
 
 
-const registerUser = asynchHandler(async(req,res)=>{
+const registerUser = asynchHandler( async (req,res)=>{ //async function because some work may delay 
     //steps:
 
     //get user details from frontend thorugh postman 
@@ -50,10 +51,43 @@ const registerUser = asynchHandler(async(req,res)=>{
     //5.upload on the cloudinary 
     const avatar =  await uploadOnCloudinary(avatarLocalPath);//it will take time so use await thats why the function is asyncHandler
     const coverImage = await uploadOnCloudinary(coverImageLocalPath);
+    //check avatar availabe or not
 
     if(!avatar){
-        throw new ApiError(400,"avatar is Required");
+        throw new ApiError(400,"Avatar file  is Required");
     }
+
+    //7.create object and entry in the database - user 
+
+    const user = await User.create( //method and it takes object
+        {
+            fullname,
+            avatar: avatar.url,//direct url can give because we validate avatar is present in previous
+            coverImage:coverImage?.url||"", //if available then url takes other wise keep empty , because we didnt validate and it is not compulsary
+            email,
+            password,
+            username:username.toLowerCase(),
+        }
+    )
+
+     //8.check user create or not if created then remove password and refreshtoken
+    const createdUser = await User.findById(user._id).select(
+
+        "-password -refreshToken"
+
+    )
+
+    if(!createdUser){
+        throw new ApiError(500,"Something Went wrong while registering the user")//server side error
+    }
+ 
+    //9.Return Response with proper ApiResponse file, import ApiResoponse 
+    return res.status(201).json(
+
+        new ApiResponse(200,createdUser,"User Registered Successfully") //check apiResoponse file what it takes 
+    ) //all ok
+
+
 
 })
 
