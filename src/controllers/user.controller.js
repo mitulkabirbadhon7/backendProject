@@ -23,8 +23,10 @@ const registerUser = asynchHandler( async (req,res)=>{ //async function because 
 
     const {fullname, email, username, password}= req.body // in red.body data will come 
     console.log("email:",email);
+    console.log("username:",username);
+    
 
-    //2.validation 
+    //2.validation empty or not
     if(fullname ===""){
         throw new ApiError(400,"full name is required")
     }
@@ -33,17 +35,26 @@ const registerUser = asynchHandler( async (req,res)=>{ //async function because 
        throw new ApiError(400,"All fields are required")
     }
     
-    //3.check user exist or not 
+    //3.check user already exist or not 
 
-    const existedUser = User.findOne({
+    const existedUser = await User.findOne({
         $or:[{ email }, { username }] //here used or check both email or username
     })
     if(existedUser){
         throw new ApiError(409,"User with email or username Already Exist"); //easy because we create a apierror file to handle 
     }
-   //4.check avatar
+    //console.log(req.files); //check whats in the file 
+
+    
+   //4.check avatar localpath 
     const avatarLocalPath =req.files?.avatar[0]?.path;
-    const coverImageLocalPath =req.files?.coverImage[0]?.path;
+   // const coverImageLocalPath =req.files?.coverImage[0]?.path;
+
+    let coverImageLocalPath;
+
+    if(req.files && Array.isArray(req.files.coverImage)&& req.files.coverImage.length >0){
+        coverImageLocalPath = req.files.coverImage[0].path
+    }
     if(!avatarLocalPath){
         throw new ApiError(400,"avatar file is required");
     }

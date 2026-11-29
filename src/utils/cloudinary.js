@@ -22,6 +22,8 @@ import fs from "fs"; //file system
             })
             //file has been uploaded sucessfully
             console.log("File is Uploaded On cloudinary",response.url);
+            //now unlink/remove after upload
+            fs.unlinkSync(localFilePath);
             return response;
         }
         catch(error){
